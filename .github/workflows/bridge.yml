@@ -48,6 +48,11 @@ jobs:
         with:
           submodules: recursive
 
+      # cargo-expand below compiles the crate's dependencies, hbb_common included, so build it
+      # with the same EmberDesk sources as the platform jobs.
+      - name: Apply EmberDesk branding
+        run: python3 emberdesk/apply_branding.py
+
       - name: Install prerequisites
         run: |
           sudo apt-get install ca-certificates -y
