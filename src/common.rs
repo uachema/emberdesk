@@ -2515,7 +2515,18 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// EmberDesk: the server and key are compiled in (see emberdesk/apply_branding.py),
+/// so hide the screen that would let users point the app at another server.
+fn apply_emberdesk_builtin_settings() {
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .entry(keys::OPTION_HIDE_SERVER_SETTINGS.to_owned())
+        .or_insert_with(|| "Y".to_owned());
+}
+
 pub fn load_custom_client() {
+    apply_emberdesk_builtin_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2614,6 +2625,7 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    apply_emberdesk_builtin_settings();
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
