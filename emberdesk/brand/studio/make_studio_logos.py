@@ -74,7 +74,7 @@ def lockup(variant: str, theme: str) -> str:
 CSS = """body{margin:0;background:transparent}
 .wm{font-family:Manrope,sans-serif;font-weight:800;font-size:200px;letter-spacing:-0.035em;line-height:1;white-space:nowrap}
 .wm .o{display:inline-block;width:.64em;height:.64em;margin:0 .004em 0 .006em;vertical-align:-.03em}
-.st{font-family:Manrope,sans-serif;font-weight:700;font-size:41px;letter-spacing:.62em;margin-top:38px;padding-left:9px}
+.st{font-family:Manrope,sans-serif;font-weight:700;font-size:41px;letter-spacing:.62em;margin-top:2px;padding-left:9px}
 .lk{display:inline-flex;flex-direction:column;align-items:flex-start;padding:40px}
 .lk.b{flex-direction:row;align-items:center;gap:56px}.lk.b .tile{width:244px;height:244px}
 .lk.c{align-items:center}.lk.c .tile{width:262px;height:262px;margin-bottom:50px}.lk.c .st{padding-left:.62em}"""
