@@ -997,18 +997,18 @@ jobs:
             flutter pub get --enforce-lockfile || exit 1
             popd
             python3 ./build.py --flutter --skip-cargo
-            for name in rustdesk*??.deb; do
+            for name in emberdesk*??.deb; do
               mv "$name" "${name%%.deb}-${{ matrix.job.arch }}.deb"
             done
 
             # The rpm must carry libdrmtap, and must not inherit its glibc requirement: the spec
-            # excludes /usr/lib/rustdesk from auto-requires, so hosts whose glibc is older than the
+            # excludes /usr/lib/emberdesk from auto-requires, so hosts whose glibc is older than the
             # runner's still install it. Everything else here is built against this container's
             # glibc 2.27 (the x86_64 Flutter engine needs 2.18), so on x86_64 any 2.28+ requirement
             # can only have come from libdrmtap.
             check_rpm_drm() {
-              if ! rpm -qlp "$1" | grep -qx /usr/lib/rustdesk/libdrmtap.so.0; then
-                echo "::error::$1 has no /usr/lib/rustdesk/libdrmtap.so.0"
+              if ! rpm -qlp "$1" | grep -qx /usr/lib/emberdesk/libdrmtap.so.0; then
+                echo "::error::$1 has no /usr/lib/emberdesk/libdrmtap.so.0"
                 exit 1
               fi
               if rpm -qpR "$1" | grep -E 'GLIBC_2\.(2[89]|[3-9][0-9])'; then
@@ -1022,7 +1022,7 @@ jobs:
             pushd /workspace
             HBB=`pwd` rpmbuild ./res/rpm-flutter.spec -bb
             pushd ~/rpmbuild/RPMS/${{ matrix.job.arch }}
-            for name in rustdesk*??.rpm; do
+            for name in emberdesk*??.rpm; do
                 check_rpm_drm "$name"
                 mv "$name" /workspace/"${name%%.rpm}.rpm"
             done
@@ -1032,7 +1032,7 @@ jobs:
             pushd /workspace
             HBB=`pwd` rpmbuild ./res/rpm-flutter-suse.spec -bb
             pushd ~/rpmbuild/RPMS/${{ matrix.job.arch }}
-            for name in rustdesk*??.rpm; do
+            for name in emberdesk*??.rpm; do
                 check_rpm_drm "$name"
                 mv "$name" /workspace/"${name%%.rpm}-suse.rpm"
             done
@@ -1045,31 +1045,31 @@ jobs:
           # Resolve by glob, not from env.VERSION: build.py names the deb from Cargo.toml, so a
           # hardcoded name fails with a bare exit 1 the first time those two drift.
           shopt -s nullglob
-          debs=(rustdesk-*-${{ matrix.job.arch }}.deb)
+          debs=(emberdesk-*-${{ matrix.job.arch }}.deb)
           if [ "${#debs[@]}" -ne 1 ]; then
-            echo "::error::expected one rustdesk-*-${{ matrix.job.arch }}.deb, found ${#debs[@]}: ${debs[*]-none}"
+            echo "::error::expected one emberdesk-*-${{ matrix.job.arch }}.deb, found ${#debs[@]}: ${debs[*]-none}"
             exit 1
           fi
           deb="${debs[0]}"
           contents="$(dpkg -c "$deb")"
-          if [[ ! "$contents" =~ usr/lib/rustdesk/libdrmtap\.so\.0\.[0-9]+\.[0-9]+ ]]; then
+          if [[ ! "$contents" =~ usr/lib/emberdesk/libdrmtap\.so\.0\.[0-9]+\.[0-9]+ ]]; then
             echo "::error::$deb has no versioned libdrmtap.so.0.x.y"
             exit 1
           fi
-          if [[ "$contents" != *"usr/lib/rustdesk/libdrmtap.so.0 ->"* ]]; then
+          if [[ "$contents" != *"usr/lib/emberdesk/libdrmtap.so.0 ->"* ]]; then
             echo "::error::$deb has no libdrmtap.so.0 soname symlink"
             exit 1
           fi
           rm -rf /tmp/deb && dpkg-deb -R "$deb" /tmp/deb
-          if ! grep -qF /usr/lib/rustdesk/libdrmtap.so.0 /tmp/deb/usr/share/rustdesk/lib/librustdesk.so; then
+          if ! grep -qF /usr/lib/emberdesk/libdrmtap.so.0 /tmp/deb/usr/share/emberdesk/lib/librustdesk.so; then
             echo "::error::$deb was not built with the drm feature"
             exit 1
           fi
         shell: bash
 
       - name: Rename packages
-        # Only the published file names change; the packages themselves are still named
-        # `rustdesk` and install under /usr/share/rustdesk (see build.py and res/rpm-*.spec).
+        # build.py and res/rpm-flutter*.spec already name the packages `emberdesk`; this adds the
+        # version and architecture to the published file names.
         shell: bash
         run: |
           set -euo pipefail
@@ -1081,11 +1081,12 @@ jobs:
               echo "::error::expected one $pattern, found ${#found[@]}: ${found[*]-none}"
               exit 1
             fi
-            mv -v "${found[0]}" "$dest"
+            # The deb can already carry its final name, and mv refuses to move a file onto itself.
+            if [ "${found[0]}" != "$dest" ]; then mv -v "${found[0]}" "$dest"; fi
           }
-          rename_one "rustdesk-*-${{ matrix.job.arch }}.deb" "emberdesk-${VERSION}-${{ matrix.job.arch }}.deb"
-          rename_one "rustdesk-*.${{ matrix.job.arch }}-suse.rpm" "emberdesk-${VERSION}-${{ matrix.job.arch }}-suse.rpm"
-          rename_one "rustdesk-*.${{ matrix.job.arch }}.rpm" "emberdesk-${VERSION}-${{ matrix.job.arch }}.rpm"
+          rename_one "emberdesk-*-${{ matrix.job.arch }}.deb" "emberdesk-${VERSION}-${{ matrix.job.arch }}.deb"
+          rename_one "emberdesk-*.${{ matrix.job.arch }}-suse.rpm" "emberdesk-${VERSION}-${{ matrix.job.arch }}-suse.rpm"
+          rename_one "emberdesk-*.${{ matrix.job.arch }}.rpm" "emberdesk-${VERSION}-${{ matrix.job.arch }}.rpm"
 
       - name: Publish debian/rpm package
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
