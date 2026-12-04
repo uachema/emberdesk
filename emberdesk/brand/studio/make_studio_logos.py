@@ -6,10 +6,10 @@
     C  app icon stacked over the A wordmark
 
 Each comes in a light-background (dark ink) and dark-background (light ink)
-version. The type is Manrope ExtraBold (SIL Open Font Licence), loaded from
-Google Fonts while rendering, so this needs a network connection, Pillow and
-Edge or Chrome. The ember "o" is the Hot Lap mark from ../icon.svg redrawn as
-a letter.
+version, as a transparent PNG and as an SVG with the letters outlined (no font
+needed to view it). The type is Manrope (fonts/, SIL Open Font Licence):
+ExtraBold for the wordmark, Bold for STUDIO. Needs Pillow, fontTools and Edge
+or Chrome. The ember "o" is the Hot Lap mark from ../icon.svg drawn as a letter.
 
 Usage:  python3 emberdesk/brand/studio/make_studio_logos.py
 """
@@ -78,20 +78,126 @@ CSS = """body{margin:0;background:transparent}
 .lk{display:inline-flex;flex-direction:column;align-items:flex-start;padding:40px}
 .lk.b{flex-direction:row;align-items:center;gap:56px}.lk.b .tile{width:244px;height:244px}
 .lk.c{align-items:center}.lk.c .tile{width:262px;height:262px;margin-bottom:50px}.lk.c .st{padding-left:.62em}"""
-FONT = ('<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800'
-        '&display=block" rel="stylesheet">')
+FONT_FILE = HERE / "fonts" / "Manrope-wght.ttf"
+
+
+def font_css(url: str) -> str:
+    return ("<style>@font-face{font-family:Manrope;font-weight:200 800;"
+            f"src:url('{url}') format('truetype')}}</style>")
+
+
+def page(html: str, font_url: str, script: str = "") -> str:
+    return (f'<!doctype html><meta charset="utf-8">{font_css(font_url)}'
+            f'<style>{CSS}</style>{html}{script}')
+
+
+CHROME = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+          "--default-background-color=00000000", "--virtual-time-budget=8000",
+          "--window-size=1500,1000"]
 
 
 def render(html: str, out: pathlib.Path, tmp: pathlib.Path) -> Image.Image:
-    page = tmp / (out.stem + ".html")
-    page.write_text(f'<!doctype html><meta charset="utf-8">{FONT}<style>{CSS}</style>{html}')
+    src = tmp / (out.stem + ".html")
+    src.write_text(page(html, FONT_FILE.as_uri()))
     shot = tmp / (out.stem + ".shot.png")
-    subprocess.run([browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                    "--default-background-color=00000000", "--virtual-time-budget=8000",
-                    "--window-size=1500,1000", f"--screenshot={shot}", page.as_uri()],
+    subprocess.run([browser(), *CHROME, f"--screenshot={shot}", src.as_uri()],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     im = Image.open(shot).convert("RGBA")
     return im.crop(im.getbbox())
+
+
+# Runs in the page: records where the browser put every letter (after kerning and
+# letter-spacing) and every embedded SVG, so the outlined SVG matches the PNG exactly.
+MEASURE_JS = """<script>(async () => {
+  await document.fonts.ready;
+  const lk = document.querySelector('.lk'), out = {glyphs: [], svgs: []};
+  for (const el of lk.querySelectorAll('.wm, .st')) {
+    const cs = getComputedStyle(el);
+    const m = document.createElement('span');
+    m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    el.appendChild(m);
+    const base = m.getBoundingClientRect().bottom;
+    m.remove();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      for (let i = 0; i < n.length; i++) {
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+        out.glyphs.push({ch: n.data[i], x: r.getBoundingClientRect().left, base,
+                         size: parseFloat(cs.fontSize), weight: +cs.fontWeight, color: cs.color});
+      }
+    }
+  }
+  for (const s of lk.querySelectorAll('svg')) {
+    const b = s.getBoundingClientRect();
+    out.svgs.push({x: b.left, y: b.top, w: b.width, h: b.height, html: s.outerHTML});
+  }
+  document.body.innerHTML = '<pre id="out"></pre>';
+  document.getElementById('out').textContent = JSON.stringify(out);
+})();</script>"""
+
+
+def _hex(css_rgb: str) -> str:
+    r, g, b = (int(v) for v in css_rgb[css_rgb.index("(") + 1:css_rgb.index(")")].split(",")[:3])
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def outline_svg(html: str, tmp: pathlib.Path, name: str) -> str:
+    """The lockup as a standalone SVG with every letter converted to a path."""
+    import html as htmllib
+    import json
+    import re
+
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    src = tmp / f"{name}.measure.html"
+    src.write_text(page(html, FONT_FILE.as_uri(), MEASURE_JS))
+    dom = subprocess.run([browser(), *CHROME, "--dump-dom", src.as_uri()], check=True,
+                         capture_output=True, text=True).stdout
+    data = json.loads(htmllib.unescape(re.search(r'<pre id="out">(.*?)</pre>', dom, re.S).group(1)))
+
+    fonts: dict[int, TTFont] = {}
+    parts, xs, ys = [], [], []
+    for g in data["glyphs"]:
+        if g["ch"].isspace():
+            continue
+        font = fonts.get(g["weight"])
+        if font is None:
+            font = fonts[g["weight"]] = instancer.instantiateVariableFont(
+                TTFont(FONT_FILE), {"wght": g["weight"]})
+        glyphs = font.getGlyphSet()
+        gname = font.getBestCmap()[ord(g["ch"])]
+        s = g["size"] / font["head"].unitsPerEm
+        matrix = (s, 0, 0, -s, g["x"], g["base"])  # font units -> page pixels (y down)
+        pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+        glyphs[gname].draw(TransformPen(pen, matrix))
+        bounds = BoundsPen(glyphs)
+        glyphs[gname].draw(TransformPen(bounds, matrix))
+        if bounds.bounds:
+            x0, y0, x1, y1 = bounds.bounds
+            xs += [x0, x1]
+            ys += [y0, y1]
+        parts.append(f'<path fill="{_hex(g["color"])}" d="{pen.getCommands()}"/>')
+    for i, v in enumerate(data["svgs"]):
+        inner = re.sub(r'\sclass="[^"]*"', "", v["html"], count=1)
+        inner = inner.replace(' xmlns="http://www.w3.org/2000/svg"', "")
+        inner = re.sub(r'id="([^"]+)"', lambda m: f'id="{m.group(1)}{i}"', inner)
+        inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{m.group(1)}{i})', inner)
+        inner = inner.replace(
+            "<svg ", f'<svg x="{v["x"]:.2f}" y="{v["y"]:.2f}" width="{v["w"]:.2f}" '
+            f'height="{v["h"]:.2f}" ', 1)
+        parts.append(inner)
+        xs += [v["x"], v["x"] + v["w"]]
+        ys += [v["y"], v["y"] + v["h"]]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    pad = (y1 - y0) * 0.08
+    vb = f"{x0 - pad:.2f} {y0 - pad:.2f} {x1 - x0 + 2 * pad:.2f} {y1 - y0 + 2 * pad:.2f}"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" '
+            f'width="{x1 - x0 + 2 * pad:.0f}" height="{y1 - y0 + 2 * pad:.0f}">'
+            f'<title>Emberloop Studio</title>{"".join(parts)}</svg>\n')
 
 
 def main() -> None:
@@ -104,7 +210,9 @@ def main() -> None:
                 html = lockup(variant, theme)
                 (HERE / "src").mkdir(exist_ok=True)
                 (HERE / "src" / f"{name}-{theme}.html").write_text(
-                    f'<!doctype html><meta charset="utf-8">{FONT}<style>{CSS}</style>{html}\n')
+                    page(html, "../fonts/Manrope-wght.ttf") + "\n")
+                (HERE / f"{name}-on-{theme}.svg").write_text(
+                    outline_svg(html, tmp, f"{name}-{theme}"))
                 im = render(html, HERE / f"{name}-on-{theme}.png", tmp)
                 pad = round(im.height * 0.08)  # breathing room around the artwork
                 canvas = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad))
