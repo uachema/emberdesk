@@ -42,7 +42,7 @@ def ember_o(track: str, uid: str, r: float = 37.5, w: float = 22) -> str:
     """The Hot Lap mark drawn as a letter o: track in the ink colour."""
     c = 50
     dx, dy = (float(v) for v in _p(c, c, r, -45).split())
-    return (f'<svg viewBox="0 0 100 100" class="o"><defs><mask id="{uid}">'
+    return (f'<svg viewBox="0 0 100 100" class="o"><defs><mask id="{uid}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
             f'<rect width="100" height="100" fill="#fff"/>'
             f'<circle cx="{dx:.2f}" cy="{dy:.2f}" r="24.5" fill="#000"/></mask></defs>'
             f'<g mask="url(#{uid})"><path d="M{_p(c, c, r, -10)} A{r} {r} 0 1 1 {_p(c, c, r, 222)}" '
