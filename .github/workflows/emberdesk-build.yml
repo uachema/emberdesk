@@ -347,7 +347,9 @@ jobs:
             }
           - {
               target: aarch64-apple-darwin,
-              os: macos-26,
+              # Not macos-26 as upstream: its arm64 pool is small and twice left this job
+              # unassigned until GitHub cancelled it. macos-15 ships newer Xcodes too.
+              os: macos-15,
               extra-build-args: "--screencapturekit",
               arch: aarch64,
               vcpkg-triplet: arm64-osx,
@@ -360,6 +362,15 @@ jobs:
 
       - name: Apply EmberDesk branding
         run: python3 emberdesk/apply_branding.py
+
+      - name: Select the newest Xcode
+        # Flutter 3.44 (arm64) wants a current Xcode; macos-15 defaults to an older one.
+        if: ${{ matrix.job.os == 'macos-15' }}
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
 
       - name: Install build runtime
         run: |
