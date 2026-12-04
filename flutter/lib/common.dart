@@ -471,7 +471,7 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: Color(0xFFFFFFFF),
         foregroundColor: ink,
         side: BorderSide(color: border),
         shape: RoundedRectangleBorder(
