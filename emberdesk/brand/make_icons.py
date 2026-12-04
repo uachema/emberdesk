@@ -77,6 +77,25 @@ def render_label(tmp: pathlib.Path, w: int, h: int, scale: int = 4) -> Image.Ima
     return Image.open(out).convert("RGBA").resize((w, h), Image.LANCZOS)
 
 
+def render_wordmark(tmp: pathlib.Path, text_color: str, name: str) -> Image.Image:
+    """Icon + "EmberDesk", for the top of the home screen (shown at most 300x60)."""
+    page = tmp / f"{name}.html"
+    page.write_text(
+        '<!doctype html><html><body style="margin:0;background:transparent">'
+        '<div style="display:inline-flex;align-items:center;gap:36px;padding:10px">'
+        f'<img src="{(HERE / "icon.svg").as_uri()}" style="width:150px;height:150px">'
+        f'<span style="color:{text_color};font:650 112px -apple-system,Segoe UI,'
+        'Helvetica Neue,Arial,sans-serif;letter-spacing:-0.025em">EmberDesk</span>'
+        '</div></body></html>')
+    out = tmp / f"{name}.png"
+    subprocess.run([browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                    "--default-background-color=00000000", "--window-size=1100,190",
+                    f"--screenshot={out}", page.as_uri()],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    im = Image.open(out).convert("RGBA")
+    return im.crop(im.getbbox())
+
+
 def tint(im: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
     solid = Image.new("RGBA", im.size, rgb + (255,))
     solid.putalpha(im.getchannel("A"))
@@ -120,6 +139,8 @@ def main() -> None:
         ImageDraw.Draw(disc).ellipse((0, 0, BIG, BIG), fill=COAL)
         round_icon = Image.alpha_composite(disc, render("mark.svg", tmp, 1.0))
         label = render_label(tmp, 96, 32)
+        wordmarks = {"logo_light": render_wordmark(tmp, "#2A2420", "logo_light"),
+                     "logo_dark": render_wordmark(tmp, "#F3ECE4", "logo_dark")}
 
     print("Desktop:")
     save(icon, "res/icon.png", 1024)
@@ -134,6 +155,12 @@ def main() -> None:
     # The macOS tray icon is used as a template image: only its alpha counts.
     save(tint(glyph, (26, 26, 26)), "res/mac-tray-dark-x2.png", 60)
     save(tint(glyph, (255, 255, 255)), "res/mac-tray-light-x2.png", 48)
+    for name, im in wordmarks.items():
+        # 2x the 30 px display height, so it stays sharp on high-DPI screens.
+        h = 60
+        im.resize((round(im.width * h / im.height), h), Image.LANCZOS).save(
+            ROOT / f"flutter/assets/{name}.png", optimize=True)
+        print(f"  flutter/assets/{name}.png")
     label.save(ROOT / "libs/portable/src/res/label.png", optimize=True)
     print("  libs/portable/src/res/label.png (96x32 text)")
     for svg in ("res/logo.svg", "res/scalable.svg", "res/design.svg", "flutter/assets/icon.svg"):

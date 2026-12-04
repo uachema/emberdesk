@@ -24,6 +24,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
@@ -2661,49 +2662,53 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
-                  },
-                  child: Text(
-                    translate('Privacy Statement'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com');
-                  },
-                  child: Text(
-                    translate('Website'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
+              for (final link in [
+                (translate('Website'), kEmberWebsite),
+                (translate('Privacy Statement'), kEmberPrivacyUrl),
+                ('Source code', kEmberSourceUrl),
+              ])
+                InkWell(
+                    onTap: () => launchUrlString(link.$2),
+                    child: Text(
+                      link.$1,
+                      style: linkStyle,
+                    ).marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+                decoration: BoxDecoration(
+                  color: MyTheme.coal,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.all(20),
                 child: SelectionArea(
                     child: Row(
                   children: [
+                    SvgPicture.asset('assets/icon.svg', width: 48, height: 48)
+                        .marginOnly(right: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
-                            style: const TextStyle(color: Colors.white),
+                          const Text(
+                            'EmberDesk',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600),
                           ),
                           Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
+                            'Copyright © ${DateTime.now().year} Emberloop Studio\n'
+                            'Based on RustDesk, © Purslane Tech Pte. Ltd.\n'
+                            'Licensed under AGPL-3.0'
+                            '${license.isEmpty ? '' : '\n$license'}',
+                            style: const TextStyle(
+                                color: Color(0xFFCFC5BA), height: 1.5),
+                          ).marginOnly(top: 4),
                         ],
                       ),
                     ),
                   ],
                 )),
-              ).marginSymmetric(vertical: 4.0)
+              ).marginSymmetric(vertical: 8.0)
             ],
           ).marginOnly(left: _kContentHMargin)
         ]),

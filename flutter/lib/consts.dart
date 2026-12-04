@@ -743,3 +743,15 @@ extension WindowsTargetExt on int {
 }
 
 const kCheckSoftwareUpdateFinish = 'check_software_update_finish';
+
+// EmberDesk: where the app's own links point (About, install, download).
+const String kEmberWebsite = 'https://emberloopstudio.com';
+const String kEmberWebsiteLabel = 'emberloopstudio.com';
+const String kEmberSourceUrl = 'https://github.com/uachema/emberdesk';
+const String kEmberDownloadUrl =
+    'https://github.com/uachema/emberdesk/releases';
+const String kEmberPrivacyUrl =
+    'https://github.com/uachema/emberdesk/blob/master/PRIVACY.md';
+const String kEmberLicenceUrl =
+    'https://github.com/uachema/emberdesk/blob/master/LICENCE';
+const String kRustDeskUrl = 'https://github.com/rustdesk/rustdesk';

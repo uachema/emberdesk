@@ -2517,11 +2517,19 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 
 /// EmberDesk: the server and key are compiled in (see emberdesk/apply_branding.py),
 /// so hide the screen that would let users point the app at another server.
+/// The OSS server has no account API, and with no custom server set the client
+/// would send logins to RustDesk's admin.rustdesk.com, so accounts (login,
+/// address book, groups) are switched off too.
 fn apply_emberdesk_builtin_settings() {
     config::BUILTIN_SETTINGS
         .write()
         .unwrap()
         .entry(keys::OPTION_HIDE_SERVER_SETTINGS.to_owned())
+        .or_insert_with(|| "Y".to_owned());
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .entry("disable-account".to_owned())
         .or_insert_with(|| "Y".to_owned());
 }
 

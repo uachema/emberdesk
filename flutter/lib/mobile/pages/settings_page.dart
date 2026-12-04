@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget implements PageShape {
   State<SettingsPage> createState() => _SettingsState();
 }
 
-const url = 'https://rustdesk.com/';
+const url = kEmberWebsite;
 
 enum KeepScreenOn {
   never,
@@ -1066,7 +1066,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 title: Text('${translate('Version')}: $version'),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('rustdesk.com',
+                  child: Text(kEmberWebsiteLabel,
                       style: TextStyle(
                         decoration: TextDecoration.underline,
                       )),
@@ -1098,9 +1098,23 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 leading: Icon(Icons.perm_identity)),
             SettingsTile(
               title: Text(translate("Privacy Statement")),
-              onPressed: (context) =>
-                  launchUrlString('https://rustdesk.com/privacy.html'),
+              onPressed: (context) => launchUrlString(kEmberPrivacyUrl),
               leading: Icon(Icons.privacy_tip),
+            ),
+            SettingsTile(
+              title: Text('Source code'),
+              onPressed: (context) => launchUrlString(kEmberSourceUrl),
+              leading: Icon(Icons.code),
+            ),
+            SettingsTile(
+              title: Text('Copyright © ${DateTime.now().year} Emberloop Studio'),
+              value: Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                    'Based on RustDesk, © Purslane Tech Pte. Ltd. Licensed under AGPL-3.0.'),
+              ),
+              onPressed: (context) => launchUrlString(kRustDeskUrl),
+              leading: Icon(Icons.copyright),
             )
           ],
         ),
@@ -1212,12 +1226,11 @@ void showAbout(OverlayDialogManager dialogManager) {
         Text('Version: $version'),
         InkWell(
             onTap: () async {
-              const url = 'https://rustdesk.com/';
-              await launchUrl(Uri.parse(url));
+              await launchUrl(Uri.parse(kEmberWebsite));
             },
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('rustdesk.com',
+              child: Text(kEmberWebsiteLabel,
                   style: TextStyle(
                     decoration: TextDecoration.underline,
                   )),
